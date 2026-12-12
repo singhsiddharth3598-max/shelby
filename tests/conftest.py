@@ -19,4 +19,5 @@ def isolated_database(tmp_path, monkeypatch):
         SimpleNamespace(database_path=test_database_path),
     )
 
+    print(f"\n[TEST DATABASE] {connection.settings.database_path}")
     connection.initialize_database()
