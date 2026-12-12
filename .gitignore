@@ -1,9 +1,56 @@
-venv/
-.venv/
+
+# Python bytecode
 __pycache__/
 *.py[cod]
-.pytest_cache/
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+
+# Database files
 data/*.db
 data/*.sqlite3
+*.sqlite-journal
+
+# Build and packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+
+# IDE and editor settings
+.vscode/
+.idea/
+
+# Python tooling
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+
+# OS files
 .DS_Store
+Thumbs.db
+
+# Logs
+*.log
