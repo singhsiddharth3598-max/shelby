@@ -63,6 +63,15 @@ from app.memory.memory_suggestion_manager import (
     reject_suggestion,
 )
 
+from app.voice.activation.voice_state_manager import VoiceStateManager
+from app.voice.conversation.voice_orchestrator import VoiceOrchestrator
+from app.voice.schemas.voice_schemas import (
+    TranscriptRequest,
+    VoiceStatusResponse,
+)
+
+from app.voice.synthesis.tts_engine import TTSEngine
+from app.voice.synthesis.kokoro_tts_provider import KokoroTTSProvider
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -76,6 +85,21 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# ---------------- VOICE ENGINE ----------------
+
+voice_state_manager = VoiceStateManager()
+
+tts_provider = KokoroTTSProvider(
+    voice="bm_george",
+    speed=0.95,
+)
+
+tts_engine = TTSEngine(provider=tts_provider)
+
+voice_orchestrator = VoiceOrchestrator(
+    state_manager=voice_state_manager,
+    tts_engine=tts_engine,
+)
 
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
@@ -390,3 +414,54 @@ def remove_memory(memory_id: int):
         "memory_id": memory_id,
         "status": "archived",
     }
+
+# ---------------- VOICE MANAGEMENT ----------------
+
+@app.get("/voice/status", response_model=VoiceStatusResponse)
+def get_voice_status():
+    return VoiceStatusResponse(
+        state=voice_state_manager.state,
+    )
+
+
+@app.post("/voice/wake", response_model=VoiceStatusResponse)
+def wake_voice():
+    voice_state_manager.wake()
+
+    return VoiceStatusResponse(
+        state=voice_state_manager.state,
+    )
+
+
+@app.post("/voice/sleep", response_model=VoiceStatusResponse)
+def sleep_voice():
+    voice_state_manager.sleep()
+
+    return VoiceStatusResponse(
+        state=voice_state_manager.state,
+    )
+
+
+@app.post("/voice/text")
+def process_voice_text(request: TranscriptRequest):
+    result = voice_orchestrator.handle_text(request.text)
+
+    if result["type"] == "turn":
+        debate_result = result["result"]
+
+        return {
+            "type": "turn",
+            "transcript": request.text,
+            "response": result["response"],
+            "conversation_id": debate_result.conversation_id,
+            "state": result["state"],
+        }
+
+    return {
+        "type": result["type"],
+        "transcript": request.text,
+        "response": result["response"],
+        "conversation_id": None,
+        "state": result["state"],
+    }
+
