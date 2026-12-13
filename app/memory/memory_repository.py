@@ -193,6 +193,7 @@ def get_memories(status: str = "active") -> list[dict]:
     return [dict(row) for row in rows]
 
 
+
 def update_memory(
     memory_id: int,
     content: str,
@@ -202,7 +203,7 @@ def update_memory(
     category = _validate_text(category, "Memory category")
 
     with get_connection() as connection:
-        connection.execute(
+        cursor = connection.execute(
             """
             UPDATE persistent_memories
             SET content = ?,
@@ -213,8 +214,14 @@ def update_memory(
             (content, category, _timestamp(), memory_id),
         )
 
+        if cursor.rowcount == 0:
+            return None
+
         row = connection.execute(
-            "SELECT * FROM persistent_memories WHERE id = ?",
+            """
+            SELECT * FROM persistent_memories
+            WHERE id = ? AND status = 'active'
+            """,
             (memory_id,),
         ).fetchone()
 

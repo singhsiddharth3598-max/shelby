@@ -218,9 +218,10 @@ def approve_suggestion(suggestion_id: int) -> dict | None:
     return dict(memory)
 
 
+
 def reject_suggestion(suggestion_id: int) -> dict | None:
     with get_connection() as connection:
-        connection.execute(
+        cursor = connection.execute(
             """
             UPDATE memory_suggestions
             SET status = 'rejected'
@@ -229,8 +230,14 @@ def reject_suggestion(suggestion_id: int) -> dict | None:
             (suggestion_id,),
         )
 
+        if cursor.rowcount == 0:
+            return None
+
         suggestion = connection.execute(
-            "SELECT * FROM memory_suggestions WHERE id = ?",
+            """
+            SELECT * FROM memory_suggestions
+            WHERE id = ?
+            """,
             (suggestion_id,),
         ).fetchone()
 
