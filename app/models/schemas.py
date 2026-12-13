@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class DebateRequest(BaseModel):
@@ -50,3 +50,45 @@ class ContactResponse(BaseModel):
 class AddressResponse(BaseModel):
     name: str
     address: str
+
+
+class MemorySuggestionResponse(BaseModel):
+    id: int
+    conversation_id: int | None
+    content: str
+    category: str
+    suggestion_type: str
+    target_memory_id: int | None
+    status: str
+    created_at: str
+
+
+class MemoryResponse(BaseModel):
+    id: int
+    content: str
+    category: str
+    source_conversation_id: int | None
+    status: str
+    created_at: str
+    updated_at: str
+
+
+class MemoryUpdateRequest(BaseModel):
+    content: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=2000,
+    )
+    category: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=100,
+    )
+
+    @model_validator(mode="after")
+    def validate_at_least_one_field(self):
+        if self.content is None and self.category is None:
+            raise ValueError(
+                "At least one of content or category must be provided."
+            )
+        return self

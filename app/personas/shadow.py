@@ -1,18 +1,14 @@
 
-def respond(idea: str, original_response: str) -> str:
+def respond(
+    idea: str,
+    original_response: str,
+    memory_context: list[dict] | None = None,
+) -> str:
     """
     Shadow: Shelby's strategic intelligence.
 
-    Inspired by high-level traits of a composed, calculating strategist.
-
-    Responsibilities:
-    - Evaluate objectives and leverage.
-    - Challenge weak assumptions and excessive hesitation.
-    - Think several moves ahead.
-    - Recommend decisive, calculated action.
-    - Respond to Original's actual observations.
-
-    This is a deterministic, rule-based implementation.
+    Uses relevant approved memories as additional context.
+    Challenges Original's observations and develops strategy.
     """
 
     lowered = idea.strip().lower()
@@ -92,9 +88,24 @@ def respond(idea: str, original_response: str) -> str:
             "into a deliberate strategy."
         )
 
-    return "\n".join([
+    response_sections = [
         "STRATEGIC ASSESSMENT",
         "",
+    ]
+
+    if memory_context:
+        response_sections.extend([
+            "RELEVANT APPROVED CONTEXT",
+            *[
+                f"- {memory['content']}"
+                for memory in memory_context
+            ],
+            "Use this context to inform strategy, but verify its relevance "
+            "before relying on it.",
+            "",
+        ])
+
+    response_sections.extend([
         "The position:",
         *[f"- {item}" for item in strategic_focus],
         "",
@@ -107,3 +118,5 @@ def respond(idea: str, original_response: str) -> str:
         "",
         "Confidence is valuable. Preparation makes it credible.",
     ])
+
+    return "\n".join(response_sections)

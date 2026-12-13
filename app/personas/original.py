@@ -1,19 +1,10 @@
 
-def respond(idea: str) -> str:
+def respond(idea: str, memory_context: list[dict] | None = None) -> str:
     """
     Original: Shelby's observational intelligence.
 
-    Inspired by high-level traits of a perceptive psychological observer.
-
-    Responsibilities:
-    - Examine the information provided.
-    - Identify clues, assumptions and inconsistencies.
-    - Consider human behavior and incentives.
-    - Ask questions that reveal missing information.
-    - Distinguish evidence from speculation.
-
-    This is a deterministic, rule-based implementation.
-    It cannot genuinely read emotions or detect deception.
+    Uses relevant approved memories as additional context.
+    Memories are supporting context, not unquestionable facts.
     """
 
     text = idea.strip()
@@ -77,9 +68,24 @@ def respond(idea: str) -> str:
             "Who benefits from this arrangement, and whose interests might conflict?"
         )
 
-    return "\n".join([
+    response_sections = [
         "OBSERVATIONAL ASSESSMENT",
         "",
+    ]
+
+    # Include relevant approved memories when available.
+    if memory_context:
+        response_sections.extend([
+            "RELEVANT APPROVED CONTEXT",
+            *[
+                f"- {memory['content']}"
+                for memory in memory_context
+            ],
+            "Use this context as background, not as proof of the current situation.",
+            "",
+        ])
+
+    response_sections.extend([
         "What stands out:",
         *[f"- {item}" for item in observations],
         "",
@@ -88,5 +94,8 @@ def respond(idea: str) -> str:
         "",
         "Assessment:",
         "These are analytical observations based only on the information "
-        "provided. They are not proof of hidden intentions or emotions.",
+        "provided and relevant stored context. They are not proof of hidden "
+        "intentions or emotions.",
     ])
+
+    return "\n".join(response_sections)

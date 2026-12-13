@@ -15,6 +15,8 @@ from app.models.schemas import (
     ContactUpdateRequest,
     ContactResponse,
     AddressResponse,
+    MemorySuggestionResponse,
+    MemoryResponse,
 )
 
 from app.services.debate import run_debate
@@ -31,6 +33,35 @@ from app.identity.contact_manager import (
     delete_contact,
 )
 from app.identity.address_resolver import resolve_address
+
+from app.memory.memory_repository import (
+    get_suggestion,
+    get_suggestions,
+    get_memory,
+    get_memories,
+)
+
+from app.memory.memory_suggestion_manager import (
+    approve_suggestion,
+    reject_suggestion,
+)
+
+
+from app.models.schemas import (
+    MemorySuggestionResponse,
+    MemoryResponse,
+    MemoryUpdateRequest,
+)
+
+from app.memory.memory_repository import (
+    update_memory,
+    archive_memory,
+)
+
+from app.memory.memory_suggestion_manager import (
+    approve_suggestion,
+    reject_suggestion,
+)
 
 
 @asynccontextmanager
@@ -187,3 +218,175 @@ def retrieve_address(name: str):
         name=name,
         address=resolve_address(name),
     )
+
+
+# ---------------- MEMORY MANAGEMENT ----------------
+
+@app.get(
+    "/memory/suggestions",
+    response_model=list[MemorySuggestionResponse],
+)
+def retrieve_memory_suggestions(
+    suggestion_status: str = "pending",
+):
+    try:
+        return get_suggestions(suggestion_status)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@app.get(
+    "/memory/suggestions/{suggestion_id}",
+    response_model=MemorySuggestionResponse,
+)
+def retrieve_memory_suggestion(suggestion_id: int):
+    suggestion = get_suggestion(suggestion_id)
+
+    if suggestion is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Memory suggestion not found.",
+        )
+
+    return suggestion
+
+
+@app.get(
+    "/memory",
+    response_model=list[MemoryResponse],
+)
+def retrieve_memories(
+    memory_status: str = "active",
+):
+    try:
+        return get_memories(memory_status)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@app.get(
+    "/memory/{memory_id}",
+    response_model=MemoryResponse,
+)
+def retrieve_memory(memory_id: int):
+    memory = get_memory(memory_id)
+
+    if memory is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Memory not found.",
+        )
+
+    return memory
+
+
+# ---------------- MEMORY SUGGESTION ACTIONS ----------------
+
+@app.post(
+    "/memory/suggestions/{suggestion_id}/approve",
+    response_model=MemoryResponse,
+)
+def approve_memory_suggestion(suggestion_id: int):
+    try:
+        memory = approve_suggestion(suggestion_id)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=409,
+            detail=str(error),
+        )
+
+    if memory is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Pending memory suggestion not found.",
+        )
+
+    return memory
+
+
+@app.post(
+    "/memory/suggestions/{suggestion_id}/reject",
+    response_model=MemorySuggestionResponse,
+)
+def reject_memory_suggestion(suggestion_id: int):
+    suggestion = reject_suggestion(suggestion_id)
+
+    if suggestion is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Memory suggestion not found.",
+        )
+
+    return suggestion
+
+
+# ---------------- MEMORY UPDATE ----------------
+
+@app.patch(
+    "/memory/{memory_id}",
+    response_model=MemoryResponse,
+)
+def modify_memory(
+    memory_id: int,
+    request: MemoryUpdateRequest,
+):
+    existing_memory = get_memory(memory_id)
+
+    if existing_memory is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Memory not found.",
+        )
+
+    if existing_memory["status"] != "active":
+        raise HTTPException(
+            status_code=409,
+            detail="Archived memories cannot be updated.",
+        )
+
+    try:
+        memory = update_memory(
+            memory_id=memory_id,
+            content=(
+                request.content
+                if request.content is not None
+                else existing_memory["content"]
+            ),
+            category=(
+                request.category
+                if request.category is not None
+                else existing_memory["category"]
+            ),
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error),
+        )
+
+    if memory is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Memory could not be updated.",
+        )
+
+    return memory
+
+
+# ---------------- MEMORY ARCHIVAL ----------------
+
+@app.delete("/memory/{memory_id}")
+def remove_memory(memory_id: int):
+    archived = archive_memory(memory_id)
+
+    if not archived:
+        raise HTTPException(
+            status_code=404,
+            detail="Active memory not found.",
+        )
+
+    return {
+        "message": "Memory archived successfully.",
+        "memory_id": memory_id,
+        "status": "archived",
+    }

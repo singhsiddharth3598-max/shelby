@@ -61,3 +61,51 @@ Conversation history is local to this machine.
 - No API key, LLM, internet search, telephony, microphone, speakers, IoT, or cloud deployment.
 - The prototype uses simple rules and templates. It does not learn new facts from conversations.
 - Do not use its output as factual, legal, medical, or financial advice.
+
+## Stage 1 — Local Development
+
+### Activate environment
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### Install dependencies
+
+```powershell
+pip install -r requirements.txt
+```
+
+### Run Shelby
+
+```powershell
+python run.py
+```
+
+### API documentation
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### Run all tests
+
+```powershell
+python -m pytest -v
+```
+
+### Run memory API tests
+
+```powershell
+python -m pytest tests/test_memory_api.py -v
+```
+
+### Validate Python syntax
+
+```powershell
+python -m compileall app tests
+```
+
+### Stage 1 architecture
+
+See [Stage 1 Architecture](docs/STAGE_1_ARCHITECTURE.md).
