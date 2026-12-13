@@ -70,6 +70,9 @@ from app.voice.schemas.voice_schemas import (
     VoiceStatusResponse,
 )
 
+from app.voice.synthesis.tts_engine import TTSEngine
+from app.voice.synthesis.kokoro_tts_provider import KokoroTTSProvider
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     initialize_database()
@@ -86,8 +89,16 @@ app = FastAPI(
 
 voice_state_manager = VoiceStateManager()
 
+tts_provider = KokoroTTSProvider(
+    voice="bm_george",
+    speed=0.95,
+)
+
+tts_engine = TTSEngine(provider=tts_provider)
+
 voice_orchestrator = VoiceOrchestrator(
     state_manager=voice_state_manager,
+    tts_engine=tts_engine,
 )
 
 @app.get("/health", response_model=HealthResponse)
